@@ -2,6 +2,7 @@ import './App.css';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ServiceCard from './components/ServiceCard';
+import BookingForm from './components/BookingForm';
 
 function App() {
   return(
@@ -43,6 +44,7 @@ function App() {
             />
           </div>
         </section>
+        <BookingForm />
       </main>
     </div>
   )}
