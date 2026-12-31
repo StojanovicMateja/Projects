@@ -1,11 +1,50 @@
-import {useState} from 'react';
+import {useState, useEffect} from 'react';
 function BookingForm() {
     const [service, setService] = useState("");
     const [date, setDate] = useState("");
     const [time, setTime] = useState("");
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
-    const [appointments, setAppointments] = useState([]);
+    const [appointments, setAppointments] = useState(()=>{
+        const savedAppoinments = localStorage.getItem("appointments");
+        return savedAppoinments ? JSON.parse(savedAppoinments): [];
+    });
+    const [editingId, setEditingId] = useState(null);
+    useEffect(()=>{localStorage.setItem("appointments", JSON.stringify(appointments));},[appointments]);
+
+    function getAvailableTimes(){
+        if(!date){
+            return[];
+        }
+        const day = new Date(`${date}T00:00:00`).getDay();
+
+        if (day === 0){
+            return [];
+        }
+
+        if (day === 6){
+            return [
+            "09:00",
+            "10:00",
+            "11:00",
+            "12:00",
+            "13:00",
+            "14:00"];
+        }
+
+         return [
+        "09:00",
+        "10:00",
+        "11:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "15:00",
+        "16:00",
+        "17:00"
+    ];
+    }
+const availableTimes = getAvailableTimes();
 
     function handleBooking(event){
         event.preventDefault();
@@ -18,7 +57,50 @@ function BookingForm() {
             return;
         }
 
-        const newAppointment = {
+        const availableTimes = getAvailableTimes();
+
+if (!availableTimes.includes(time)) {
+    alert("The selected time is not available on this day.");
+    return;
+}
+
+        if (time < "09:00" || time > "17:00") {
+    alert("Appointments are available only between 09:00 and 17:00.");
+    return;
+        }
+        const isTimeTaken = appointments.some((appointment)=>{
+            return(
+            appointment.date === date &&
+            appointment.time === time &&
+            appointment.id !== editingId
+         );});
+
+         if(isTimeTaken){
+            alert("This time slot is already booked. Please choose another time.");
+            return;
+         }
+        if(editingId !== null){
+            const updatedAppointments = appointments.map((appointment)=>{
+                if(appointment.id === editingId){
+                    return{
+                        ...appointment,
+                        name,
+                        email,
+                        service,
+                        date,
+                        time
+                    };
+                }
+                return appointment;
+            });
+
+            setAppointments(updatedAppointments);
+        setEditingId(null);
+
+        alert("Appointment updated successfully!");
+        }
+      else {
+    const newAppointment = {
         id: Date.now(),
         name: name,
         email: email,
@@ -26,9 +108,11 @@ function BookingForm() {
         date: date,
         time: time
     };
+
     setAppointments([...appointments, newAppointment]);
 
-        alert(`Appointment booked for ${service} on ${date} at ${time}.`);
+    alert(`Appointment booked for ${service} on ${date} at ${time}.`);
+}
         setService("");
         setDate("");
         setTime("");
@@ -41,6 +125,25 @@ function BookingForm() {
         if(confirmDelete){
         setAppointments(appointments.filter((appointment)=>appointment.id !== id));
     }}
+
+    function handleEdit(appointment){
+        setEditingId(appointment.id);
+        setService(appointment.service);
+        setDate(appointment.date);
+        setTime(appointment.time);
+        setName(appointment.name);
+        setEmail(appointment.email);
+    }
+
+    function handleCancelEdit(){
+        setEditingId(null);
+        setService("");
+        setDate("");
+        setTime("");
+        setName("");
+        setEmail("");
+
+    }
     return(
         <section className = "booking" id = "booking">
             <h2>Book an Appointment</h2>
@@ -56,23 +159,27 @@ function BookingForm() {
                 </select>
 
                 <label htmlFor = "date">Choose a date</label>
-                <input type = "date" id = "date" value = {date} onChange = {(event) => setDate(event.target.value)} />
+                <input type = "date" id = "date" min={new Date().toISOString().split("T")[0]} value = {date} onChange = {(event) => {setDate(event.target.value); setTime("");}} />
 
-                <label htmlFor = "time">Choose a time</label>
+                
                 <select id = "time" value = {time} onChange = {(event) => setTime(event.target.value)}>
                     <option value = "">Select a time</option>
-                    <option value = "09:00">09:00</option>
-                    <option value = "10:00">10:00</option>
-                    <option value = "11:00">11:00</option>
-                    <option value = "12:00">12:00</option>
+                    {availableTimes.map((availableTime)=>(
+                        <option key={availableTime} value={availableTime}>{availableTime}</option>
+                    ))}
                 </select>
+                {date && availableTimes.length === 0 && (<p>Sorry, the salon is closed on Sundays</p>)}
 
                 <label htmlFor = "name">Full Name</label>
                 <input type = "text" id = "name" placeholder = "Enter your full name" value = {name} onChange = {(event) => setName(event.target.value)} />
                <label htmlFor = "email">Email Address</label> 
                <input type = "email" id = "email" placeholder = "Enter your email address" value = {email} onChange = {(event) => setEmail(event.target.value)} />
 
-                <button type = "submit">Book Now</button>
+                <button type = "submit">{editingId !== null ? "Update Appointment" : "Book Now"}</button>
+                {editingId !== null && (
+                 <button type="button" onClick={handleCancelEdit}>Cancel Edit</button>
+                )}                                                
+
             </form>
             <div className = "appointments-list">
                 <h2>My Appointments</h2>
@@ -87,7 +194,13 @@ function BookingForm() {
                             <p>Email: {appointment.email}</p>
                             <p>Date: {appointment.date}</p>
                             <p>Time: {appointment.time}</p>
+                            <div className="appointment-actions">
+
+                            <button type = "button" onClick={()=> handleEdit(appointment)}>Edit</button>
+
                             <button type = "button" onClick = {() => handleDelete(appointment.id)}>Delete</button>
+                            </div>
+
                             </div>
                   ))
                 )}

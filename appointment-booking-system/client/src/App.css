@@ -274,3 +274,36 @@
   margin: 6px 0;
   color: #555555;
 }
+
+.appointment-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 15px;
+    margin-top: 15px;
+    justify-content: center;
+}
+
+.appointment-actions button {
+    width: auto;
+    margin-top: 0;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.appointment-actions button:first-child {
+    background-color: #2563eb;
+    color: white;
+}
+
+.appointment-actions button:last-child {
+    background-color: #dc2626;
+    color: white;
+}
+
+.appointment-actions button:hover {
+    opacity: 0.85;
+}
